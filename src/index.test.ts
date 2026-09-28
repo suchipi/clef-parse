@@ -941,3 +941,49 @@ test("non-ASCII letters in flags", () => {
     }
   `);
 });
+
+test("String hint with no value throws", () => {
+  // flag is the last arg
+  expect(() =>
+    parseArgv(["--name"], { name: String }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: "--name" requires a string argument, but received: undefined]`,
+  );
+
+  // flag is followed by another flag
+  expect(() =>
+    parseArgv(["--name", "--other"], { name: String }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: "--name" requires a string argument, but received: undefined]`,
+  );
+
+  // array hint
+  expect(() =>
+    parseArgv(["--name", "one", "--name"], { name: arrayOfStrings }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: "--name" requires a string argument, but received: undefined]`,
+  );
+});
+
+test("Path hint with no value throws", () => {
+  // flag is the last arg
+  expect(() =>
+    parseArgv(["--file"], { file: Path }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: "--file" requires a filesystem path argument, but received: undefined]`,
+  );
+
+  // flag is followed by another flag
+  expect(() =>
+    parseArgv(["--file", "--other"], { file: Path }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: "--file" requires a filesystem path argument, but received: undefined]`,
+  );
+
+  // array hint
+  expect(() =>
+    parseArgv(["--file", "./one", "--file"], { file: arrayOfPaths }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: "--file" requires a filesystem path argument, but received: undefined]`,
+  );
+});

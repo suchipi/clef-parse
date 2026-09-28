@@ -193,7 +193,7 @@ export function parseArgv(
       } else {
         rawPropertyName = item;
 
-        if (!isFlag(argv[0])) {
+        if (argv.length > 0 && !isFlag(argv[0])) {
           rightHandValue = argv[0];
           valueComesFromNextArg = true;
         } else {
