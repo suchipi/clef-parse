@@ -809,3 +809,135 @@ test("single-letter words", () => {
     }
   `);
 });
+
+test("negative numbers are values, not flags", () => {
+  const result = parseArgv([
+    "--num",
+    "-5",
+    "--float",
+    "-3.14",
+    "--frac",
+    "-.5",
+    "--many",
+    "-1",
+    "--many",
+    "-2",
+    "-10",
+  ]);
+
+  expect(result).toMatchInlineSnapshot(`
+    {
+      "metadata": {
+        "guesses": {
+          "float": "number",
+          "frac": "string",
+          "many": "array of numbers",
+          "num": "number",
+        },
+        "hints": {},
+        "keys": {
+          "--float": "float",
+          "--frac": "frac",
+          "--many": "many",
+          "--num": "num",
+        },
+      },
+      "options": {
+        "float": -3.14,
+        "frac": "-.5",
+        "many": [
+          -1,
+          -2,
+        ],
+        "num": -5,
+      },
+      "positionalArgs": [
+        "-10",
+      ],
+    }
+  `);
+});
+
+test("lone dash is a value or positional arg, not a flag", () => {
+  const result = parseArgv(["-", "--input", "-"]);
+
+  expect(result).toMatchInlineSnapshot(`
+    {
+      "metadata": {
+        "guesses": {
+          "input": "string",
+        },
+        "hints": {},
+        "keys": {
+          "--input": "input",
+        },
+      },
+      "options": {
+        "input": "-",
+      },
+      "positionalArgs": [
+        "-",
+      ],
+    }
+  `);
+});
+
+test("value after equals sign that starts with a dash", () => {
+  const result = parseArgv(["--foo=-bar", "--baz=-5"]);
+
+  expect(result).toMatchInlineSnapshot(`
+    {
+      "metadata": {
+        "guesses": {
+          "baz": "number",
+          "foo": "string",
+        },
+        "hints": {},
+        "keys": {
+          "--baz": "baz",
+          "--foo": "foo",
+        },
+      },
+      "options": {
+        "baz": -5,
+        "foo": "-bar",
+      },
+      "positionalArgs": [],
+    }
+  `);
+});
+
+test("non-ASCII letters in flags", () => {
+  const result = parseArgv([
+    "--über-cool",
+    "yes",
+    "--caféAuLait",
+    "no",
+    "--ÉCOLENormale",
+    "x",
+  ]);
+
+  expect(result).toMatchInlineSnapshot(`
+    {
+      "metadata": {
+        "guesses": {
+          "caféAuLait": "string",
+          "écoleNormale": "string",
+          "überCool": "string",
+        },
+        "hints": {},
+        "keys": {
+          "--caféAuLait": "caféAuLait",
+          "--ÉCOLENormale": "écoleNormale",
+          "--über-cool": "überCool",
+        },
+      },
+      "options": {
+        "caféAuLait": "no",
+        "écoleNormale": "x",
+        "überCool": "yes",
+      },
+      "positionalArgs": [],
+    }
+  `);
+});

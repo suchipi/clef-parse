@@ -19,10 +19,14 @@ export type Hint =
 
 export { Path };
 
+function isFlag(item: string): boolean {
+  return item.startsWith("-") && item !== "-" && !/^-\d*\.?\d+$/.test(item);
+}
+
 function bestGuess(nextValue: string | undefined): Hint {
   if (nextValue === "true" || nextValue === "false") {
     return Boolean;
-  } else if (nextValue == null || nextValue.startsWith("-")) {
+  } else if (nextValue == null) {
     return Boolean;
   } else if (nextValue === String(Number(nextValue))) {
     return Number;
@@ -90,19 +94,17 @@ function hintToArrayHint(hint: Hint): Hint {
 }
 
 function countFlagUsages(argv: Array<string>): Record<string, number> {
-  const propertyNamesAndDoubleDash = argv
-    .filter((item) => item.startsWith("-"))
-    .map((item) => {
-      if (item === "--") {
-        return "--";
-      } else if (/=/.test(item)) {
-        const equalsOffset = item.indexOf("=");
-        const before = item.slice(0, equalsOffset);
-        return convertToCamelCase(before);
-      } else {
-        return convertToCamelCase(item);
-      }
-    });
+  const propertyNamesAndDoubleDash = argv.filter(isFlag).map((item) => {
+    if (item === "--") {
+      return "--";
+    } else if (/=/.test(item)) {
+      const equalsOffset = item.indexOf("=");
+      const before = item.slice(0, equalsOffset);
+      return convertToCamelCase(before);
+    } else {
+      return convertToCamelCase(item);
+    }
+  });
 
   let propertyNames: Array<string>;
   const indexOfDoubleDash = propertyNamesAndDoubleDash.indexOf("--");
@@ -174,25 +176,33 @@ export function parseArgv(
       continue;
     }
 
-    if (item.startsWith("-")) {
+    if (isFlag(item)) {
+      let rawPropertyName: string;
       let propertyName: string;
-      let rightHandValue: string | undefined;
+      let rightHandValue: string | undefined = undefined;
       let valueComesFromNextArg: boolean;
 
       if (/=/.test(item)) {
         const equalsOffset = item.indexOf("=");
         const before = item.slice(0, equalsOffset);
         const after = item.slice(equalsOffset + 1);
-        propertyName = convertToCamelCase(before);
-        metadata.keys[before] = propertyName;
+        rawPropertyName = before;
+
         rightHandValue = after;
         valueComesFromNextArg = false;
       } else {
-        propertyName = convertToCamelCase(item);
-        metadata.keys[item] = propertyName;
-        rightHandValue = argv[0];
-        valueComesFromNextArg = true;
+        rawPropertyName = item;
+
+        if (!isFlag(argv[0])) {
+          rightHandValue = argv[0];
+          valueComesFromNextArg = true;
+        } else {
+          valueComesFromNextArg = false;
+        }
       }
+
+      propertyName = convertToCamelCase(rawPropertyName);
+      metadata.keys[rawPropertyName] = propertyName;
 
       let propertyValue:
         | string
@@ -255,6 +265,11 @@ export function parseArgv(
           if (valueComesFromNextArg) {
             argv.shift();
           }
+          if (rightHandValue == null) {
+            throw new Error(
+              `${JSON.stringify(rawPropertyName)} requires a string argument, but received: ${rightHandValue}`,
+            );
+          }
           propertyValue = rightHandValue;
           if (propertyHint === arrayOfStrings) {
             propertyValue = [propertyValue];
@@ -266,6 +281,11 @@ export function parseArgv(
         case Path: {
           if (valueComesFromNextArg) {
             argv.shift();
+          }
+          if (rightHandValue == null) {
+            throw new Error(
+              `${JSON.stringify(rawPropertyName)} requires a filesystem path argument, but received: ${rightHandValue}`,
+            );
           }
           propertyValue = isAbsolute(rightHandValue)
             ? new Path(rightHandValue)

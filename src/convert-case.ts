@@ -1,11 +1,10 @@
 export function convertToCamelCase(input: string): string {
   const parts = input
     .replace(/^-{1,2}/, "")
-    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
-    .split(/\b|_/g)
-    .map((part) => part.toLowerCase())
-    .filter((part) => /[A-Za-z0-9]/.test(part));
+    .replace(/([\p{Ll}\p{N}])([\p{Lu}])/gu, "$1_$2")
+    .replace(/([\p{Lu}]+)([\p{Lu}][\p{Ll}])/gu, "$1_$2")
+    .split(/[^\p{L}\p{N}]+/u)
+    .map((part) => part.toLowerCase());
 
   const [first, ...rest] = parts.filter(Boolean);
   const mappedParts = [
