@@ -166,13 +166,13 @@ export function parseArgv(
     let item = argv.shift();
     if (item == null) break;
 
-    if (item === "--") {
-      isAfterDoubleDash = true;
+    if (isAfterDoubleDash) {
+      positionalArgs.push(item);
       continue;
     }
 
-    if (isAfterDoubleDash) {
-      positionalArgs.push(item);
+    if (item === "--") {
+      isAfterDoubleDash = true;
       continue;
     }
 

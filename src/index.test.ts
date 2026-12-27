@@ -36,6 +36,13 @@ test("basic test", () => {
   `);
 });
 
+test("only the first double dash ends option parsing", () => {
+  const result = parseArgv(["-v", "--", "child", "--", "-v"]);
+
+  expect(result.options).toEqual({ v: true });
+  expect(result.positionalArgs).toEqual(["child", "--", "-v"]);
+});
+
 test("basic test (underscores in property names)", () => {
   const result = parseArgv(["-v", "--some_flag", "52", "potato", "--", "--hi"]);
 
